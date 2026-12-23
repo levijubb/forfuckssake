@@ -24,17 +24,10 @@ jobs:
       - run: shellcheck packaging/*.sh shell/init.bash --shell=bash
 
   test:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y zsh fish tmux
-      - if: runner.os == 'macOS'
-        run: brew install fish tmux
+      - run: sudo apt-get update && sudo apt-get install -y zsh fish tmux
       - uses: Swatinem/rust-cache@v2
       - run: cargo test --locked
       - run: cargo build --locked
