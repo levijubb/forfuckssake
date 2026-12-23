@@ -1,0 +1,41 @@
+[package]
+name = "forfuckssake"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.87"
+description = "Mistyped a command? Type ffs. A very fast LLM works out what you meant."
+license = "MIT"
+repository = "https://github.com/levijubb/forfuckssake"
+readme = "README.md"
+keywords = ["cli", "shell", "terminal", "typo", "llm"]
+categories = ["command-line-utilities"]
+include = ["/src", "/shell", "/man", "/README.md", "/CHANGELOG.md", "/LICENSE"]
+
+[[bin]]
+name = "ffs"
+path = "src/main.rs"
+
+[dependencies]
+libc = "0.2.192"
+serde_json = "1.0.157"
+ureq = { version = "3", features = ["json"] }
+
+[profile.release]
+lto = "thin"
+strip = true
+panic = "abort"
+
+[package.metadata.deb]
+maintainer = "levijubb <levijubb@users.noreply.github.com>"
+section = "utils"
+priority = "optional"
+extended-description = """\
+Type ffs after a mistyped or failed command and a very fast language model \
+suggests what you meant. Press Enter to run it. Works with OpenRouter, \
+Anthropic and OpenAI API keys, in zsh, bash and fish."""
+assets = [
+    ["target/release/ffs", "usr/bin/", "755"],
+    ["man/ffs.1", "usr/share/man/man1/", "644"],
+    ["README.md", "usr/share/doc/forfuckssake/", "644"],
+    ["LICENSE", "usr/share/doc/forfuckssake/copyright", "644"],
+]

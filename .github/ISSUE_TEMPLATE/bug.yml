@@ -1,0 +1,30 @@
+name: Bug report
+description: Something broke, or a suggestion was wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Remove API keys and other secrets before you paste anything.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include the command you typed, what ffs suggested, and what you expected.
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The output of `ffs --version`
+    validations: { required: true }
+  - type: dropdown
+    id: shell
+    attributes:
+      label: Shell
+      options: [zsh, bash, fish]
+    validations: { required: true }
+  - type: input
+    id: environment
+    attributes:
+      label: OS, terminal, provider and model
+      placeholder: macOS 26, tmux in Ghostty, OpenRouter with the default model

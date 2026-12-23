@@ -1,0 +1,53 @@
+.TH FFS 1 "December 2026" "forfuckssake" "User Commands"
+.SH NAME
+ffs \- correct the last shell command with a fast language model
+.SH SYNOPSIS
+.B ffs
+.br
+.B ffs bench
+.br
+.B ffs init
+.RB { zsh | bash | fish }
+.SH DESCRIPTION
+Type
+.B ffs
+after a mistyped or failed command to see a suggested correction.
+Press Enter to run it in the current shell. Any other key cancels.
+.PP
+The shell integration must be loaded first. Add one of these to the shell's startup file:
+.PP
+.nf
+zsh   eval "$(command ffs init zsh)"
+bash  eval "$(command ffs init bash)"
+fish  command ffs init fish | source
+.fi
+.SH COMMANDS
+.TP
+.B bench
+Time five requests to each provider that has an API key set.
+.TP
+.BR init " " \fIshell\fR
+Print the shell integration.
+.SH ENVIRONMENT
+.TP
+.BR OPENROUTER_API_KEY ", " ANTHROPIC_API_KEY ", " OPENAI_API_KEY
+API keys. The first one set, in this order, is used.
+.TP
+.B FFS_PROVIDER
+Use
+.BR openrouter ", " anthropic " or " openai .
+.TP
+.B FFS_MODEL
+Use this model instead of the provider's default.
+.TP
+.B FFS_NO_OUTPUT
+Set to 1 to never send terminal output.
+.TP
+.BR OPENROUTER_BASE_URL ", " ANTHROPIC_BASE_URL ", " OPENAI_BASE_URL
+Send requests to another address.
+.SH PRIVACY
+The last command, its exit status, the current directory and its file names, git branch names and the names of
+similar installed programs are sent to the provider. Inside tmux or Rex, up to 40 lines of the command's output are
+sent too.
+.SH EXIT STATUS
+The exit status of the corrected command, or 1 if there was no suggestion or it was cancelled.

@@ -1,0 +1,87 @@
+# forfuckssake
+
+[![CI](https://github.com/levijubb/forfuckssake/actions/workflows/ci.yml/badge.svg)](https://github.com/levijubb/forfuckssake/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+A project inspired by [thefuck](https://github.com/nvbn/thefuck).
+
+Mistyped a command? Type `ffs`. A very fast LLM works out what you meant.
+
+```console
+$ git psuh
+git: 'psuh' is not a git command. See 'git --help'.
+$ ffs
+git push  [enter to run, esc to cancel]
+```
+
+- **Your key, your provider.** Works with OpenRouter, Anthropic and OpenAI.
+- **Never repeats the failed command.** In tmux and Rex, the error is read from the screen.
+- **One small binary.**
+
+## Install
+
+Build it from source.
+
+```sh
+git clone https://github.com/levijubb/forfuckssake.git
+cd forfuckssake
+cargo install --path .
+```
+
+This puts `ffs` in `~/.cargo/bin`, which must be on your `PATH`.
+
+## Set up
+
+Set an API key and load the integration in your shell's startup file.
+
+```sh
+export OPENROUTER_API_KEY=...   # or ANTHROPIC_API_KEY, or OPENAI_API_KEY
+
+eval "$(command ffs init zsh)"  # ~/.zshrc
+eval "$(command ffs init bash)" # ~/.bashrc
+command ffs init fish | source  # ~/.config/fish/config.fish
+```
+
+## Providers
+
+The first key found, in this order, is used.
+
+| Provider   | Default model                                                      |
+| ---------- | ------------------------------------------------------------------ |
+| OpenRouter | `openai/gpt-oss-120b`, on Cerebras, then Groq, then any other host |
+| Anthropic  | `claude-haiku-5-5`, thinking off                                   |
+| OpenAI     | `gpt-6-luna`, reasoning off                                        |
+
+Run `ffs bench` to see which is fastest from where you are. It makes five small requests to each provider
+you have a key for.
+
+| Variable                                                       | Effect                                    |
+| -------------------------------------------------------------- | ----------------------------------------- |
+| `FFS_PROVIDER`                                                 | use `openrouter`, `anthropic` or `openai` |
+| `FFS_MODEL`                                                    | use this model instead of the default     |
+| `FFS_NO_OUTPUT=1`                                              | never send terminal output                |
+| `OPENROUTER_BASE_URL`, `ANTHROPIC_BASE_URL`, `OPENAI_BASE_URL` | send requests to another address          |
+
+## What is sent
+
+Nothing is sent until you type `ffs`. Your provider then receives:
+
+- the last command and its exit status
+- the current directory and up to 80 of its file names
+- up to 30 local git branch names and their upstreams
+- names of installed programs similar to the one you typed
+- in tmux or Rex, up to 40 lines of what the command printed
+
+**If the command or its output contains a secret, that is sent too.** This project collects nothing itself.
+
+## Uninstall
+
+Remove the `ffs init` line from your startup file, then run `cargo uninstall forfuckssake`.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+
+Inspired by [thefuck](https://github.com/nvbn/thefuck), which does this with rules instead of a model.
+
+[MIT](LICENSE)
