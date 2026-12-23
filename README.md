@@ -32,11 +32,18 @@ This puts `ffs` in `~/.cargo/bin`, which must be on your `PATH`.
 
 ## Set up
 
-Set an API key and load the integration in your shell's startup file.
+Save an API key from OpenRouter, Anthropic or OpenAI:
 
 ```sh
-export OPENROUTER_API_KEY=...   # or ANTHROPIC_API_KEY, or OPENAI_API_KEY
+ffs key
+```
 
+The key is kept in `~/.local/share/forfuckssake/keys.json`, unencrypted and readable only by your user.
+It isn't in `~/.config` or your shell files, so it stays out of most dotfiles repos.
+
+Then load the integration in your shell's startup file:
+
+```sh
 eval "$(command ffs init zsh)"  # ~/.zshrc
 eval "$(command ffs init bash)" # ~/.bashrc
 command ffs init fish | source  # ~/.config/fish/config.fish
@@ -44,7 +51,9 @@ command ffs init fish | source  # ~/.config/fish/config.fish
 
 ## Providers
 
-The first key found, in this order, is used.
+The first saved key, in this order, is used. If none is saved, `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY` and
+`OPENAI_API_KEY` are checked in the same order. `ffs key list` shows what is set, and `ffs key remove openai`
+deletes a saved key.
 
 | Provider   | Default model                                                      |
 | ---------- | ------------------------------------------------------------------ |
@@ -76,7 +85,8 @@ Nothing is sent until you type `ffs`. Your provider then receives:
 
 ## Uninstall
 
-Remove the `ffs init` line from your startup file, then run `cargo uninstall forfuckssake`.
+Remove the `ffs init` line from your startup file, then run `cargo uninstall forfuckssake` and delete
+`~/.local/share/forfuckssake`.
 
 ## Contributing
 

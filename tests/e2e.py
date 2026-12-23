@@ -22,6 +22,7 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BIN = os.path.abspath(os.environ.get("FFS_BIN", os.path.join(ROOT, "target/debug/ffs")))
+KEYS = {"OPENROUTER": "sk-or-test", "ANTHROPIC": "sk-ant-test", "OPENAI": "sk-test"}
 FIXES = {"cd projcts": "cd projects", "ecoh hi": "echo hi"}
 READY = "esc to cancel"
 SHELLS = {
@@ -37,6 +38,7 @@ SHELLS = {
 class Provider(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["content-length"])))
+        self.server.keys.add(self.headers["x-api-key"] or self.headers["authorization"].removeprefix("Bearer "))
         prompt = body["messages"][-1]["content"]
         self.server.prompts.append(prompt)
         command = re.match(r"Command: (.*)", prompt)[1]
@@ -98,7 +100,7 @@ class Terminal:
             self._pump(0.05)
 
 
-def scenario(term, shell, prompts, work):
+def scenario(term, shell, key, prompts, work):
     init = "command ffs init fish | source" if shell == "fish" else (
         f'eval "$(command ffs init {"bash" if shell == "bash" else "zsh"})"')
     marks = iter(range(100, 200))
@@ -112,6 +114,14 @@ def scenario(term, shell, prompts, work):
     term.settle(1.5)
     term.send(init + "\r")
     alive()
+
+    print("  ffs key saves a key without showing it")
+    term.send("ffs key\r")
+    term.expect("press Enter: ")
+    term.send(key + "\r")
+    term.expect("Saved your")
+    alive()
+    assert key not in term.log, "the key was shown"
 
     def suggest(typo, fix):
         term.send(typo + "\r")
@@ -153,7 +163,7 @@ def scenario(term, shell, prompts, work):
 def run(shell):
     argv, provider = SHELLS[shell]
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Provider)
-    server.prompts = []
+    server.prompts, server.keys = [], set()
     threading.Thread(target=server.serve_forever, daemon=True).start()
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as work:
         for name in ("bin", "home", "cwd/projects"):
@@ -166,12 +176,14 @@ def run(shell):
             "LANG": "C.UTF-8",
             "PS1": "% ",
             "OUT": os.path.join(work, "out"),
-            f"{provider}_API_KEY": "test",
+            # The saved key must win over this one.
+            "OPENROUTER_API_KEY": "from-environment",
             f"{provider}_BASE_URL": f"http://127.0.0.1:{server.server_port}",
         }
         term = Terminal(argv, env, os.path.join(work, "cwd"))
         try:
-            scenario(term, shell, server.prompts, work)
+            scenario(term, shell, KEYS[provider], server.prompts, work)
+            assert server.keys == {KEYS[provider]}, f"wrong key sent: {server.keys}"
             return True
         except AssertionError as e:
             print(f"  FAILED: {e}\n--- terminal\n{term.log}")

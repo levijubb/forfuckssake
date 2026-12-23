@@ -49,7 +49,7 @@ $linux_intel
 
   def caveats
     <<~EOS
-      Set OPENROUTER_API_KEY, ANTHROPIC_API_KEY or OPENAI_API_KEY, then add this to ~/.zshrc:
+      Run ffs key to save an API key, then add this to ~/.zshrc:
         eval "\$(command ffs init zsh)"
       For bash and fish, see: ffs --help
     EOS

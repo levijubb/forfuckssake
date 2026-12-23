@@ -4,6 +4,14 @@ ffs \- correct the last shell command with a fast language model
 .SH SYNOPSIS
 .B ffs
 .br
+.B ffs key
+.RI [ provider ]
+.br
+.B ffs key list
+.br
+.B ffs key remove
+.I provider
+.br
 .B ffs bench
 .br
 .B ffs init
@@ -23,6 +31,16 @@ fish  command ffs init fish | source
 .fi
 .SH COMMANDS
 .TP
+.BR key " [" \fIprovider\fR ]
+Save an API key, typed at a hidden prompt or read from standard input.
+The provider, openrouter, anthropic or openai, is recognised from the key if not given.
+.TP
+.B key list
+Show which keys are set.
+.TP
+.BR "key remove" " " \fIprovider\fR
+Delete a saved key.
+.TP
 .B bench
 Time five requests to each provider that has an API key set.
 .TP
@@ -31,7 +49,7 @@ Print the shell integration.
 .SH ENVIRONMENT
 .TP
 .BR OPENROUTER_API_KEY ", " ANTHROPIC_API_KEY ", " OPENAI_API_KEY
-API keys. The first one set, in this order, is used.
+API keys, checked in this order when no key is saved.
 .TP
 .B FFS_PROVIDER
 Use
@@ -45,6 +63,12 @@ Set to 1 to never send terminal output.
 .TP
 .BR OPENROUTER_BASE_URL ", " ANTHROPIC_BASE_URL ", " OPENAI_BASE_URL
 Send requests to another address.
+.SH FILES
+.TP
+.I ~/.local/share/forfuckssake/keys.json
+Saved API keys, unencrypted and readable only by their owner.
+.B XDG_DATA_HOME
+changes the location.
 .SH PRIVACY
 The last command, its exit status, the current directory and its file names, git branch names and the names of
 similar installed programs are sent to the provider. Inside tmux or Rex, up to 40 lines of the command's output are

@@ -14,11 +14,7 @@ pub fn clear_line() {
 
 /// Shows the command and waits for a key. Enter accepts; every other key cancels.
 pub fn confirm(command: &str, took: Duration) -> Result<bool, String> {
-    let mut tty = OpenOptions::new()
-        .read(true)
-        .write(true)
-        .open("/dev/tty")
-        .map_err(|e| format!("can't open the terminal: {e}"))?;
+    let mut tty = open_tty()?;
     let raw = RawMode::enter(&tty)?;
     let _ = write!(
         tty,
@@ -30,6 +26,41 @@ pub fn confirm(command: &str, took: Duration) -> Result<bool, String> {
     drop(raw);
     let _ = writeln!(tty);
     Ok(matches!(key[..n], [b'\r' | b'\n']))
+}
+
+/// Reads one line without showing it. Returns None if Escape or Ctrl-C is pressed.
+pub fn read_secret(prompt: &str) -> Result<Option<String>, String> {
+    let mut tty = open_tty()?;
+    let raw = RawMode::enter(&tty)?;
+    let _ = write!(tty, "{prompt}");
+    let mut secret = Vec::new();
+    let mut byte = [0u8];
+    let entered = loop {
+        match tty.read(&mut byte) {
+            Ok(1) => {}
+            _ => break false,
+        }
+        match byte[0] {
+            b'\r' | b'\n' => break true,
+            0x03 | 0x04 | 0x1b => break false,
+            0x08 | 0x7f => {
+                secret.pop();
+            }
+            0x15 => secret.clear(),
+            b => secret.push(b),
+        }
+    };
+    drop(raw);
+    let _ = writeln!(tty);
+    Ok(entered.then(|| String::from_utf8_lossy(&secret).into_owned()))
+}
+
+fn open_tty() -> Result<File, String> {
+    OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open("/dev/tty")
+        .map_err(|e| format!("can't open the terminal: {e}"))
 }
 
 struct RawMode {

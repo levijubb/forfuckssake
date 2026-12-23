@@ -1,27 +1,34 @@
 mod context;
+mod keys;
 mod provider;
 mod ui;
 
-use provider::Provider;
+use provider::{KINDS, Kind, Provider};
+use std::io::{IsTerminal, Read};
 use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
 const HELP: &str = "\
 forfuckssake: corrects your last shell command with a very fast LLM
 
-Setup (add to your shell's startup file):
+Setup:
+  ffs key, then add this to your shell's startup file:
   zsh   eval \"$(command ffs init zsh)\"
   bash  eval \"$(command ffs init bash)\"
   fish  command ffs init fish | source
 
 Usage:
   ffs                     suggest a fix for the last command; Enter runs it
+  ffs key                 save an API key; the provider is recognised from it
+  ffs key PROVIDER        save a key for openrouter, anthropic or openai
+  ffs key list            show which keys are set
+  ffs key remove PROVIDER
   ffs bench               time each provider you have a key for
   ffs init zsh|bash|fish  print the shell integration
 
 Environment:
   OPENROUTER_API_KEY, ANTHROPIC_API_KEY, OPENAI_API_KEY
-                  the first one set, in this order, is used
+                 used when no key is saved
   FFS_PROVIDER   openrouter, anthropic or openai
   FFS_MODEL      use this model instead of the provider's default
   FFS_NO_OUTPUT  set to 1 to never send terminal output
@@ -36,6 +43,10 @@ fn main() -> ExitCode {
         ["init", "fish"] => print(include_str!("../shell/init.fish")),
         ["-h" | "--help" | "help"] => print(HELP),
         ["-V" | "--version"] => print(concat!("ffs ", env!("CARGO_PKG_VERSION"), "\n")),
+        ["key"] => save_key(None),
+        ["key", "list"] => list_keys(),
+        ["key", "remove", name] => remove_key(name),
+        ["key", name] => save_key(Some(name)),
         ["bench"] => bench(),
         ["suggest", status, command] => suggest(status, command),
         [] => Err("shell integration isn't loaded. Run `ffs --help` for setup.".into()),
@@ -61,7 +72,7 @@ fn suggest(status: &str, command: &str) -> Result<bool, String> {
     if command.is_empty() {
         return Err("no previous command to fix".into());
     }
-    let provider = Provider::from_env()?;
+    let provider = Provider::choose()?;
     let start = Instant::now();
     ui::waiting();
     let answer = provider.complete(&context::prompt(command, status));
@@ -77,8 +88,72 @@ fn suggest(status: &str, command: &str) -> Result<bool, String> {
     Ok(true)
 }
 
+fn parse_kind(name: &str) -> Result<Kind, String> {
+    Kind::parse(name).ok_or_else(|| {
+        // The argument may be a key, so it isn't repeated here.
+        "expected openrouter, anthropic or openai. Run `ffs key` on its own to enter a key".into()
+    })
+}
+
+fn save_key(provider: Option<&str>) -> Result<bool, String> {
+    let kind = provider.map(parse_kind).transpose()?;
+    let path = keys::path()?;
+    let mut keys = keys::load(&path)?;
+    let input = if std::io::stdin().is_terminal() {
+        match ui::read_secret("Paste your API key (it stays hidden), then press Enter: ")? {
+            Some(input) => input,
+            None => return Ok(false),
+        }
+    } else {
+        let mut input = String::new();
+        std::io::stdin()
+            .read_to_string(&mut input)
+            .map_err(|e| format!("can't read the key: {e}"))?;
+        input
+    };
+    let key = input.trim();
+    if key.is_empty() || !key.chars().all(|c| c.is_ascii_graphic()) {
+        return Err("that isn't an API key, so nothing was saved".into());
+    }
+    let kind = kind.or_else(|| Kind::of_key(key)).ok_or(
+        "can't tell which provider that key is for. \
+         Run `ffs key openrouter`, `ffs key anthropic` or `ffs key openai`",
+    )?;
+    keys.insert(kind.name().into(), key.into());
+    keys::save(&path, &keys)?;
+    println!("Saved your {} key in {}", kind.name(), path.display());
+    Ok(true)
+}
+
+fn remove_key(name: &str) -> Result<bool, String> {
+    let kind = parse_kind(name)?;
+    let path = keys::path()?;
+    let mut keys = keys::load(&path)?;
+    if keys.remove(kind.name()).is_none() {
+        return Err(format!("no {} key is saved", kind.name()));
+    }
+    keys::save(&path, &keys)?;
+    println!("Removed your {} key", kind.name());
+    Ok(true)
+}
+
+fn list_keys() -> Result<bool, String> {
+    let keys = keys::load(&keys::path()?)?;
+    for kind in KINDS {
+        let source = if kind.saved_key(&keys).is_some() {
+            "saved"
+        } else if kind.env_key().is_some() {
+            "from the environment"
+        } else {
+            "not set"
+        };
+        println!("{:<12}{source}", kind.name());
+    }
+    Ok(true)
+}
+
 fn bench() -> Result<bool, String> {
-    let providers = Provider::all_from_env();
+    let providers = Provider::all()?;
     if providers.is_empty() {
         return Err(provider::NO_KEY.into());
     }
