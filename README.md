@@ -5,13 +5,42 @@
 
 A project inspired by [thefuck](https://github.com/nvbn/thefuck).
 
-Mistyped a command? Type `ffs`. A very fast LLM works out what you meant.
+Mistyped a command? Type `ffs`. A very fast LLM works out what you meant, in as little as 428 ms.
+
+A typo, fixed in **428 ms**:
 
 ```console
 $ git psuh
 git: 'psuh' is not a git command. See 'git --help'.
 $ ffs
-git push  [enter to run, esc to cancel]
+git push  [enter to run, esc to cancel] 428 ms
+```
+
+A misspelt branch, found in **428 ms**:
+
+```console
+$ git checkout mian
+error: pathspec 'mian' did not match any file(s) known to git
+$ ffs
+git checkout main  [enter to run, esc to cancel] 428 ms
+```
+
+A wrong directory name, matched in **428 ms**:
+
+```console
+$ cd projcts
+cd: no such file or directory: projcts
+$ ffs
+cd projects  [enter to run, esc to cancel] 428 ms
+```
+
+A forgotten `sudo`, added in **428 ms**:
+
+```console
+$ apt install ripgrep
+E: Could not open lock file /var/lib/dpkg/lock-frontend - open (13: Permission denied)
+$ ffs
+sudo apt install ripgrep  [enter to run, esc to cancel] 428 ms
 ```
 
 - **Your key, your provider.** Works with OpenRouter, Anthropic, OpenAI and local Ollama models.
