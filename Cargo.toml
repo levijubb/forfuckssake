@@ -32,7 +32,7 @@ priority = "optional"
 extended-description = """\
 Type ffs after a mistyped or failed command and a very fast language model \
 suggests what you meant. Press Enter to run it. Works with OpenRouter, \
-Anthropic and OpenAI API keys, in zsh, bash and fish."""
+Anthropic and OpenAI API keys or local Ollama models, in zsh, bash and fish."""
 assets = [
     ["target/release/ffs", "usr/bin/", "755"],
     ["man/ffs.1", "usr/share/man/man1/", "644"],

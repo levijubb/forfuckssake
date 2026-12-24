@@ -12,7 +12,7 @@ const HELP: &str = "\
 forfuckssake: corrects your last shell command with a very fast LLM
 
 Setup:
-  ffs key, then add this to your shell's startup file:
+  ffs key (or ffs ollama MODEL), then add this to your shell's startup file:
   zsh   eval \"$(command ffs init zsh)\"
   bash  eval \"$(command ffs init bash)\"
   fish  command ffs init fish | source
@@ -23,13 +23,14 @@ Usage:
   ffs key PROVIDER        save a key for openrouter, anthropic or openai
   ffs key list            show which keys are set
   ffs key remove PROVIDER
-  ffs bench               time each provider you have a key for
+  ffs ollama MODEL        use a local Ollama model; undo with ffs key remove ollama
+  ffs bench               time each provider you have set up
   ffs init zsh|bash|fish  print the shell integration
 
 Environment:
   OPENROUTER_API_KEY, ANTHROPIC_API_KEY, OPENAI_API_KEY
                  used when no key is saved
-  FFS_PROVIDER   openrouter, anthropic or openai
+  FFS_PROVIDER   ollama, openrouter, anthropic or openai
   FFS_MODEL      use this model instead of the provider's default
   FFS_NO_OUTPUT  set to 1 to never send terminal output
 ";
@@ -47,6 +48,7 @@ fn main() -> ExitCode {
         ["key", "list"] => list_keys(),
         ["key", "remove", name] => remove_key(name),
         ["key", name] => save_key(Some(name)),
+        ["ollama", model] => use_ollama(model),
         ["bench"] => bench(),
         ["suggest", status, command] => suggest(status, command),
         [] => Err("shell integration isn't loaded. Run `ffs --help` for setup.".into()),
@@ -88,15 +90,31 @@ fn suggest(status: &str, command: &str) -> Result<bool, String> {
     Ok(true)
 }
 
+fn use_ollama(model: &str) -> Result<bool, String> {
+    if model.is_empty() || !model.chars().all(|c| c.is_ascii_graphic()) {
+        return Err("that isn't a model name. `ollama list` shows yours".into());
+    }
+    let path = keys::path()?;
+    let mut keys = keys::load(&path)?;
+    keys.insert(Kind::Ollama.name().into(), model.into());
+    keys::save(&path, &keys)?;
+    println!("ffs will now use {model} in Ollama");
+    Ok(true)
+}
+
 fn parse_kind(name: &str) -> Result<Kind, String> {
     Kind::parse(name).ok_or_else(|| {
         // The argument may be a key, so it isn't repeated here.
-        "expected openrouter, anthropic or openai. Run `ffs key` on its own to enter a key".into()
+        "expected ollama, openrouter, anthropic or openai. Run `ffs key` on its own to enter a key"
+            .into()
     })
 }
 
 fn save_key(provider: Option<&str>) -> Result<bool, String> {
     let kind = provider.map(parse_kind).transpose()?;
+    if kind == Some(Kind::Ollama) {
+        return Err("Ollama needs no key. Run `ffs ollama MODEL`".into());
+    }
     let path = keys::path()?;
     let mut keys = keys::load(&path)?;
     let input = if std::io::stdin().is_terminal() {
@@ -130,22 +148,21 @@ fn remove_key(name: &str) -> Result<bool, String> {
     let path = keys::path()?;
     let mut keys = keys::load(&path)?;
     if keys.remove(kind.name()).is_none() {
-        return Err(format!("no {} key is saved", kind.name()));
+        return Err(format!("nothing is saved for {}", kind.name()));
     }
     keys::save(&path, &keys)?;
-    println!("Removed your {} key", kind.name());
+    println!("Removed your {} setting", kind.name());
     Ok(true)
 }
 
 fn list_keys() -> Result<bool, String> {
     let keys = keys::load(&keys::path()?)?;
     for kind in KINDS {
-        let source = if kind.saved_key(&keys).is_some() {
-            "saved"
-        } else if kind.env_key().is_some() {
-            "from the environment"
-        } else {
-            "not set"
+        let source = match kind.saved_key(&keys) {
+            Some(model) if kind == Kind::Ollama => model,
+            Some(_) => "saved".into(),
+            None if kind.env_key().is_some() => "from the environment".into(),
+            None => "not set".into(),
         };
         println!("{:<12}{source}", kind.name());
     }

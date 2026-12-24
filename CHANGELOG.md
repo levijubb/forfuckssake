@@ -11,6 +11,7 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 - Shell integration for zsh, bash and fish.
 - OpenRouter, Anthropic and OpenAI support, with a fast default model for each.
 - The failed command's output is read from tmux or Rex, so the command is never run again.
+- Local models through Ollama, set with `ffs ollama MODEL`.
 - `ffs key` saves an API key for ffs, so it needn't be in a shell startup file.
 - `ffs bench` times each provider you have a key for.
 - A man page.

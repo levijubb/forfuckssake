@@ -1,6 +1,6 @@
 """Drives real shells through ffs against a mock provider.
 
-Usage: python3 tests/e2e.py [zsh] [bash] [fish] [tmux]
+Usage: python3 tests/e2e.py [ollama] [zsh] [bash] [fish] [tmux]
 FFS_BIN chooses the binary; the default is target/debug/ffs.
 """
 
@@ -22,10 +22,11 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BIN = os.path.abspath(os.environ.get("FFS_BIN", os.path.join(ROOT, "target/debug/ffs")))
-KEYS = {"OPENROUTER": "sk-or-test", "ANTHROPIC": "sk-ant-test", "OPENAI": "sk-test"}
+KEYS = {"OLLAMA": "", "OPENROUTER": "sk-or-test", "ANTHROPIC": "sk-ant-test", "OPENAI": "sk-test"}
 FIXES = {"cd projcts": "cd projects", "ecoh hi": "echo hi"}
 READY = "esc to cancel"
 SHELLS = {
+    "ollama": (["zsh", "-f", "-i"], "OLLAMA"),
     "zsh": (["zsh", "-f", "-i"], "ANTHROPIC"),
     "bash": (["bash", "--norc", "--noprofile", "-i"], "OPENAI"),
     "fish": (["fish", "--no-config", "-i"], "OPENROUTER"),
@@ -38,7 +39,8 @@ SHELLS = {
 class Provider(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["content-length"])))
-        self.server.keys.add(self.headers["x-api-key"] or self.headers["authorization"].removeprefix("Bearer "))
+        key = self.headers["x-api-key"] or self.headers.get("authorization", "").removeprefix("Bearer ")
+        self.server.keys.add(key)
         prompt = body["messages"][-1]["content"]
         self.server.prompts.append(prompt)
         command = re.match(r"Command: (.*)", prompt)[1]
@@ -115,13 +117,19 @@ def scenario(term, shell, key, prompts, work):
     term.send(init + "\r")
     alive()
 
-    print("  ffs key saves a key without showing it")
-    term.send("ffs key\r")
-    term.expect("press Enter: ")
-    term.send(key + "\r")
-    term.expect("Saved your")
-    alive()
-    assert key not in term.log, "the key was shown"
+    if shell == "ollama":
+        print("  ffs ollama needs no key")
+        term.send("ffs ollama test-model\r")
+        term.expect("will now use test-model")
+        alive()
+    else:
+        print("  ffs key saves a key without showing it")
+        term.send("ffs key\r")
+        term.expect("press Enter: ")
+        term.send(key + "\r")
+        term.expect("Saved your")
+        alive()
+        assert key not in term.log, "the key was shown"
 
     def suggest(typo, fix):
         term.send(typo + "\r")
@@ -196,7 +204,7 @@ def run(shell):
 
 if __name__ == "__main__":
     failed = []
-    for shell in sys.argv[1:] or ["zsh", "bash"]:
+    for shell in sys.argv[1:] or ["zsh", "bash", "ollama"]:
         print(shell)
         if not run(shell):
             failed.append(shell)

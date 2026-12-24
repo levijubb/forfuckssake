@@ -31,7 +31,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo test --locked
       - run: cargo build --locked
-      - run: python3 tests/e2e.py zsh bash fish tmux
+      - run: python3 tests/e2e.py zsh bash fish tmux ollama
 
   minimum-rust:
     runs-on: ubuntu-latest

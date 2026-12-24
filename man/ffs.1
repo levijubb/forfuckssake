@@ -41,8 +41,12 @@ Show which keys are set.
 .BR "key remove" " " \fIprovider\fR
 Delete a saved key.
 .TP
+.BR ollama " " \fImodel\fR
+Use a local Ollama model. Undo with
+.BR "ffs key remove ollama" .
+.TP
 .B bench
-Time five requests to each provider that has an API key set.
+Time five requests to each provider that is set up.
 .TP
 .BR init " " \fIshell\fR
 Print the shell integration.
@@ -53,7 +57,7 @@ API keys, checked in this order when no key is saved.
 .TP
 .B FFS_PROVIDER
 Use
-.BR openrouter ", " anthropic " or " openai .
+.BR ollama ", " openrouter ", " anthropic " or " openai .
 .TP
 .B FFS_MODEL
 Use this model instead of the provider's default.
@@ -61,7 +65,7 @@ Use this model instead of the provider's default.
 .B FFS_NO_OUTPUT
 Set to 1 to never send terminal output.
 .TP
-.BR OPENROUTER_BASE_URL ", " ANTHROPIC_BASE_URL ", " OPENAI_BASE_URL
+.BR OLLAMA_BASE_URL ", " OPENROUTER_BASE_URL ", " ANTHROPIC_BASE_URL ", " OPENAI_BASE_URL
 Send requests to another address.
 .SH FILES
 .TP
